@@ -21,34 +21,47 @@ if (!$portable) {
 }
 if (!(Test-Path -LiteralPath $terminal -PathType Leaf)) { throw 'Could not locate terminal64.exe for this MT5 data folder.' }
 
-if (Test-CopierTerminalRunning $terminal) {
-    Write-Output 'This MT5 terminal is already running. The EA update check will run on the next launch.'
-    return
-}
-
+$launcherLock = [Threading.Mutex]::new($false, 'Local\TelegramCopierMt5Launch')
+$ownsLock = $false
 try {
-    $configFile = Join-Path $PSScriptRoot 'ea-update.json'
-    if (Test-Path -LiteralPath $configFile -PathType Leaf) {
-        $config = Get-Content -LiteralPath $configFile -Raw | ConvertFrom-Json
-        if ($config.repository -notmatch '^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$') {
-            throw 'Invalid release repository in EA updater configuration.'
-        }
-        $url = "https://github.com/$($config.repository)/releases/latest/download/telegram-copier-mt5-update.json"
-        $response = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 8
-        $body = $response.Content
-        if ($body -is [byte[]]) { $body = [Text.Encoding]::UTF8.GetString($body) }
-        $release = Read-SignedCopierEA -Envelope $body -Config $config
-        if (Test-CopierTerminalRunning $terminal) {
-            Write-Output 'MT5 started during the check. The EA update will be retried at the next launch.'
-            return
-        }
-        Write-Output (Install-CopierEAUpdate -Release $release -Config $config -Destination $destination)
-    } else {
-        Write-Output 'This local kit has no GitHub update configuration. Starting the installed EA.'
+    try { $ownsLock = $launcherLock.WaitOne(0) }
+    catch [Threading.AbandonedMutexException] { $ownsLock = $true }
+    if (!$ownsLock) {
+        Write-Output 'A Telegram Copier MT5 launch is already in progress.'
+        return
     }
-} catch {
-    Write-Warning "EA update skipped. Keeping the installed EA. $($_.Exception.Message)"
+    if (Test-CopierTerminalRunning $terminal) {
+        Write-Output 'This MT5 terminal is already running. The EA update check will run on the next launch.'
+        return
+    }
+
+    try {
+        $configFile = Join-Path $PSScriptRoot 'ea-update.json'
+        if (Test-Path -LiteralPath $configFile -PathType Leaf) {
+            $config = Get-Content -LiteralPath $configFile -Raw | ConvertFrom-Json
+            if ($config.repository -notmatch '^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$') {
+                throw 'Invalid release repository in EA updater configuration.'
+            }
+            $url = "https://github.com/$($config.repository)/releases/latest/download/telegram-copier-mt5-update.json"
+            $response = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 8
+            $body = $response.Content
+            if ($body -is [byte[]]) { $body = [Text.Encoding]::UTF8.GetString($body) }
+            $release = Read-SignedCopierEA -Envelope $body -Config $config
+            if (Test-CopierTerminalRunning $terminal) {
+                Write-Output 'MT5 started during the check. The EA update will be retried at the next launch.'
+                return
+            }
+            Write-Output (Install-CopierEAUpdate -Release $release -Config $config -Destination $destination)
+        } else {
+            Write-Output 'This local kit has no GitHub update configuration. Starting the installed EA.'
+        }
+    } catch {
+        Write-Warning "EA update skipped. Keeping the installed EA. $($_.Exception.Message)"
+    }
+    if (Test-CopierTerminalRunning $terminal) { return }
+    if ($portable) { Start-Process -FilePath $terminal -ArgumentList '/portable' }
+    else { Start-Process -FilePath $terminal }
+} finally {
+    if ($ownsLock) { $launcherLock.ReleaseMutex() }
+    $launcherLock.Dispose()
 }
-if (Test-CopierTerminalRunning $terminal) { return }
-if ($portable) { Start-Process -FilePath $terminal -ArgumentList '/portable' }
-else { Start-Process -FilePath $terminal }

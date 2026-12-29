@@ -1,5 +1,7 @@
 # Telegram Copier
 
+[Download the latest Windows bundle](https://github.com/LocalCiggyShop/Telegram-Copier/releases/latest/download/TelegramCopier.zip)
+
 Telegram Copier reads messages displayed in a Brave tab on [Telegram Web K](https://web.telegram.org/k/). Keep Brave running and leave that tab on your signal channel, at the newest messages. Sign in to Telegram in the tab as usual.
 
 The extension sends recognized signals through a folder you select. The included MT5 Expert Advisor reads that folder and places or updates orders inside MT5.
