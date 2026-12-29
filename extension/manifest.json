@@ -1,0 +1,46 @@
+{
+  "manifest_version": 3,
+  "name": "Telegram Copier",
+  "version": "0.3.0",
+  "description": "Copy gold signals from an open Telegram Web K channel into MetaTrader 5.",
+  "permissions": [
+    "storage",
+    "alarms",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://web.telegram.org/*",
+    "https://github.com/*",
+    "https://release-assets.githubusercontent.com/*"
+  ],
+  "action": {
+    "default_title": "Open Telegram Copier"
+  },
+  "options_page": "panel.html",
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://web.telegram.org/k/*"
+      ],
+      "js": [
+        "signals.js",
+        "telegram-web.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://web.telegram.org/k/*"
+      ],
+      "js": [
+        "telegram-events.js"
+      ],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ]
+}

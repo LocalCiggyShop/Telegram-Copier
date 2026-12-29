@@ -1,0 +1,6 @@
+*.pem
+*.zip
+*.log
+__pycache__/
+release-*/
+mt5/launch.local.json

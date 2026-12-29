@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Telegram Copier</title>
+  <link rel="stylesheet" href="panel.css">
+  <script type="module" src="panel.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Telegram Copier</h1>
+    <span id="status" class="badge">Entries paused</span>
+  </header>
+  <p id="notice" role="status"></p>
+  <main>
+    <section>
+      <h2>Connections</h2>
+      <div class="toolbar"><span id="channel">Telegram channel unselected</span><button id="channel-button">Use open channel</button></div>
+      <p id="listener" role="status">Checking Telegram listener…</p>
+      <div class="toolbar">
+        <button id="background-tab" type="button">Use regular Telegram tab</button>
+        <button id="watch-window" type="button">Open Telegram watch window</button>
+      </div>
+      <div class="toolbar"><span id="account">MT5 folder unselected</span><button id="folder">Choose MT5 folder</button></div>
+      <div class="toolbar"><button id="restore">Restore folder access</button><button id="toggle">Enable entries</button></div>
+      <button id="resume-entries" type="button" hidden>Resume new entries</button>
+    </section>
+    <form id="settings">
+      <div class="fields">
+        <label>Lot size <input id="lots" type="text" inputmode="decimal" required value="0.01"></label>
+        <label>Take profit
+          <select id="target">
+            <option value="fixed">Fixed points</option>
+            <option value="1">Telegram TP1</option>
+            <option value="2">Telegram TP2</option>
+            <option value="3">Telegram TP3</option>
+            <option value="4">Telegram TP4</option>
+            <option value="5">Telegram TP5</option>
+            <option value="6">Telegram TP6</option>
+          </select>
+        </label>
+        <label>Fixed points <input id="points" type="number" min="1" max="1000000" required value="200"></label>
+      </div>
+      <button>Save settings</button>
+    </form>
+    <section>
+      <div class="toolbar"><h2>Signal activity</h2><button id="refresh">Refresh MT5 status</button></div>
+      <ul id="history"></ul>
+    </section>
+    <section>
+      <div class="toolbar"><h2>Updates</h2><span id="version" class="badge"></span></div>
+      <p id="update-status" role="status"></p>
+      <div id="update-controls" class="toolbar" hidden>
+        <button id="update-folder">Choose extension folder</button>
+        <button id="update-restore">Restore access</button>
+        <button id="update-check">Check now</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
