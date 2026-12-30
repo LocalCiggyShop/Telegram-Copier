@@ -1,6 +1,6 @@
 # Telegram Copier for MT5
 
-1. In MT5, open **File → Open Data Folder**. Run **Setup MT5.cmd** from the extracted ZIP and paste that folder path.
+1. In MT5, open **File → Open Data Folder**. Open **Setup MT5.exe** from the extracted ZIP, select that folder and click **Set up MT5**. If your copier is already connected, skip setup and use the EX5 replacement instructions below.
 2. Refresh **Expert Advisors** in Navigator and attach **TelegramCopier** to a chart. Set `GoldSymbol` to your broker's exact gold symbol if the chart uses a different symbol.
 3. In Brave, select the Documents trade folder printed by setup after `receiver.tsv` appears.
 
