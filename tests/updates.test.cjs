@@ -6,7 +6,7 @@ const path = require("node:path");
 const test = require("node:test");
 
 const updater = import("../extension/browser-updater.js");
-const loaded = require("../extension/manifest.json");
+const loaded = {...require("../extension/manifest.json"), version: "0.3.0"};
 const manifest = {...loaded, version: "0.3.1"};
 const files = Object.fromEntries(
   ["worker.js", "panel.html", "signals.js", "telegram-web.js", "telegram-events.js"].map((name) =>

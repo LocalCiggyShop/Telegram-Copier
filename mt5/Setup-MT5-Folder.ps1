@@ -62,8 +62,5 @@ if (!(Test-Path -LiteralPath $destination)) {
 } elseif ((Get-FileHash -LiteralPath $source).Hash -ne (Get-FileHash -LiteralPath $destination).Hash) {
     Write-Warning "A different TelegramCopier.ex5 already exists at $destination. Compare it with the new build before replacing it."
 }
-@{dataFolder = $data} | ConvertTo-Json -Compress |
-    Set-Content -LiteralPath (Join-Path $PSScriptRoot 'launch.local.json') -Encoding UTF8
 Write-Output "Brave folder: $target"
 Write-Output 'In MT5, refresh Expert Advisors and attach TelegramCopier to a chart. Set GoldSymbol if the chart uses a different symbol. Select the Brave folder after receiver.tsv appears there.'
-Write-Output 'Use Start MT5.cmd for automatic EA update checks when reopening this terminal.'

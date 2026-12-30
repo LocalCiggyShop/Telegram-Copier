@@ -1,11 +1,14 @@
 #property strict
-#property version "1.03"
+#property version "1.04"
 input bool AllowLiveAccount=false;
 input int  InboxIntervalMs=200;
 input string GoldSymbol="";
+input bool CheckForUpdates=true;
 
 const string ROOT="TelegramGoldCopier\\";
 const ulong MAGIC=517200;
+const string EA_VERSION="1.04";
+const string RELEASE_API="https://api.github.com/repos/LocalCiggyShop/Telegram-Copier/releases/latest";
 
 struct Signal
 {
@@ -30,6 +33,7 @@ string server="", enabled_peer="", trade_symbol="";
 double trade_point=0;
 int trade_digits=0;
 bool unresolved=false;
+ulong next_update_check=0;
 
 string AccountId() { return (string)login; }
 string Identity() { return "TGC2\t"+AccountId()+"\t"+server+"\t"+trade_symbol+"\t"; }
@@ -44,6 +48,62 @@ bool DigitsOnly(const string value)
       if(c<48 || c>57) return false;
    }
    return true;
+}
+
+int EAVersionNumber(const string version)
+{
+   string parts[];
+   if(StringSplit(version,'.',parts)!=2 || StringLen(parts[0])>4 || StringLen(parts[1])>4 ||
+      !DigitsOnly(parts[0]) || !DigitsOnly(parts[1])) return -1;
+   return (int)(StringToInteger(parts[0])*10000+StringToInteger(parts[1]));
+}
+
+string LatestEAVersion(const string response)
+{
+   const string prefix="\"TelegramCopier-MT5-v";
+   int start=0;
+   while((start=StringFind(response,prefix,start))>=0)
+   {
+      const int value=start+StringLen(prefix);
+      // Asset names are JSON values. Quoted mentions in release notes are escaped.
+      if(start==0 || StringGetCharacter(response,start-1)!='\\')
+      {
+         const int end=StringFind(response,".zip\"",value);
+         if(end>value && end-value<=9)
+         {
+            const string version=StringSubstr(response,value,end-value);
+            if(EAVersionNumber(version)>=0) return version;
+         }
+      }
+      start=value;
+   }
+   return "";
+}
+
+void CheckEAUpdateWhenPaused(const ulong now)
+{
+   if(!CheckForUpdates || MQLInfoInteger(MQL_TESTER) || now<next_update_check) return;
+   next_update_check=now+60000;
+   // WebRequest blocks the EA thread. Check only while new entries are paused.
+   const string entries=Read("entries.tsv");
+   if(entries!="" && entries!=Identity()+"0\tEND") return;
+   next_update_check=now+86400000;
+   char request[],body[];
+   string response_headers;
+   ResetLastError();
+   const int code=WebRequest("GET",RELEASE_API,"User-Agent: Telegram-Copier-MT5\r\nAccept: application/vnd.github+json\r\n",
+                             2000,request,body,response_headers);
+   if(code!=200)
+   {
+      if(code==-1) Print("Telegram Copier could not check updates (",GetLastError(),"). Allow https://api.github.com for WebRequest in MT5 Options > Expert Advisors.");
+      else Print("Telegram Copier update check got GitHub HTTP ",code,".");
+      return;
+   }
+   const string latest=LatestEAVersion(CharArrayToString(body,0,WHOLE_ARRAY,CP_UTF8));
+   if(latest=="") { Print("Telegram Copier could not find the EA in the latest GitHub release."); return; }
+   if(EAVersionNumber(latest)>EAVersionNumber(EA_VERSION))
+      Print("Telegram Copier EA v",latest," available: https://github.com/LocalCiggyShop/Telegram-Copier/releases/latest");
+   else Print("Telegram Copier EA v",EA_VERSION," is up to date.");
 }
 
 bool KeyValid(const string key)
@@ -556,6 +616,8 @@ void OnTimer()
       Process(names[i]);
    }
    CheckPending();
+   if(housekeeping && ArraySize(names)==0 && ArraySize(pending)==0 && !unresolved)
+      CheckEAUpdateWhenPaused(now);
 }
 
 void OnTick()

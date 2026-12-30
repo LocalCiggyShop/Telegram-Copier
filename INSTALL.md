@@ -15,9 +15,9 @@ Use **Start Brave - Background Monitoring.cmd** to launch Brave after exiting it
 
 If Brave blocks the folder picker, enable **File System Access API** in Brave and relaunch. For the MT5 connection, open the Documents folder printed by setup. If Brave asks again after restart, use **Restore folder access**.
 
-## Automatic MT5 EA updates
+## MT5 update checks
 
-Run **Setup MT5.cmd** once with your terminal's data folder. After exiting MT5, open it with **Start MT5.cmd**. The GitHub release launcher checks for a signed EA update and installs a newer version before it opens the terminal. It keeps your existing EA if the update is unavailable or cannot be verified.
+In MT5, add `https://api.github.com` to **Tools → Options → Expert Advisors → Allow WebRequest for listed URL**. TelegramCopier checks GitHub while new entries are paused and reports the result in **Experts**. If a newer EA is available, download it from [Releases](https://github.com/LocalCiggyShop/Telegram-Copier/releases/latest) and replace the EX5 with MT5 closed.
 
 ## Automatic browser updates
 

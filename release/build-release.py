@@ -1,7 +1,6 @@
 """Build a Windows installation ZIP and optionally a signed GitHub update."""
 import argparse
 import base64
-import hashlib
 import json
 import re
 import subprocess
@@ -14,9 +13,7 @@ RUNTIME = (
     "panel.html", "panel.css", "panel.js", "browser-updater.js",
 )
 ASSET = "telegram-copier-browser-update.json"
-EA_ASSET = "telegram-copier-mt5-update.json"
-MT5_FILES = ("Setup MT5.cmd", "Start MT5.cmd", "mt5/Setup-MT5-Folder.ps1",
-             "mt5/Start-MT5.ps1", "mt5/EA-Update.ps1", "mt5/TelegramCopier.ex5", "mt5/README.md")
+MT5_FILES = ("Setup MT5.cmd", "mt5/Setup-MT5-Folder.ps1", "mt5/TelegramCopier.ex5", "mt5/README.md")
 
 
 def openssl(*arguments, data=None):
@@ -40,19 +37,17 @@ def read_extension(source, tag):
     return manifest, files
 
 
-def write_mt5_files(archive, config):
+def write_mt5_files(archive):
     for name in MT5_FILES:
         archive.write(PROJECT / name, name)
-    if config:
-        archive.writestr("mt5/ea-update.json", json.dumps(config, indent=2) + "\n")
 
 
-def write_installer(output, manifest, files, ea_config=None):
+def write_installer(output, manifest, files):
     with ZipFile(output / "TelegramCopier.zip", "x", ZIP_DEFLATED) as archive:
         archive.write(PROJECT / "INSTALL.md", "README.md")
         start_brave = "Start Brave - Background Monitoring.cmd"
         archive.write(PROJECT / start_brave, start_brave)
-        write_mt5_files(archive, ea_config)
+        write_mt5_files(archive)
         archive.writestr("extension/manifest.json", json.dumps(manifest, indent=2) + "\n")
         for name, data in files.items():
             archive.writestr(f"extension/{name}", data)
@@ -87,21 +82,15 @@ def build(source, repository, key, output, tag=None):
     if not version_match:
         raise ValueError("MT5 EA source needs a numeric version property.")
     ea_version = version_match[1]
-    ea_binary = (PROJECT / "mt5/TelegramCopier.ex5").read_bytes()
-    ea_identity = {"version": ea_version, "sha256": hashlib.sha256(ea_binary).hexdigest()}
-    ea_envelope = sign({"repository": repository, "component": "TelegramCopier.ex5",
-                        **ea_identity, "binary": encode(ea_binary)}, key)
-    certificate = openssl("req", "-new", "-x509", "-sha256", "-key", key, "-days", "3650",
-                          "-subj", "/CN=Telegram Copier Release/", "-outform", "DER")
-    ea_config = {"repository": repository, "certificate": encode(certificate), "bundled": ea_identity}
+    if f'const string EA_VERSION="{ea_version}";' not in ea_source:
+        raise ValueError("Match EA_VERSION to the EA version property before building.")
 
     output.mkdir(parents=True, exist_ok=False)
     (output / ASSET).write_text(json.dumps(envelope, separators=(",", ":")) + "\n", encoding="utf-8")
-    (output / EA_ASSET).write_text(json.dumps(ea_envelope, separators=(",", ":")) + "\n", encoding="utf-8")
-    write_installer(output, manifest, files, ea_config)
+    write_installer(output, manifest, files)
     with ZipFile(output / f"TelegramCopier-MT5-v{ea_version}.zip", "x", ZIP_DEFLATED) as archive:
         archive.write(PROJECT / "mt5/README.md", "README.md")
-        write_mt5_files(archive, ea_config)
+        write_mt5_files(archive)
     return output
 
 
@@ -119,9 +108,7 @@ if __name__ == "__main__":
             parser.error("--local cannot be combined with --repository or --signing-key")
         manifest, files = read_extension(args.source, args.tag)
         args.output.mkdir(parents=True, exist_ok=False)
-        config_path = PROJECT / "mt5/ea-update.json"
-        config = json.loads(config_path.read_bytes()) if config_path.is_file() else None
-        write_installer(args.output, manifest, files, config)
+        write_installer(args.output, manifest, files)
         print(args.output / "TelegramCopier.zip")
     else:
         if not args.repository or not args.signing_key:
