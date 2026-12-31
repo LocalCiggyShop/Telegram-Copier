@@ -149,7 +149,7 @@ byId("folder").addEventListener("click", () => act(async () => {
     selected = await window.showDirectoryPicker({id: "telegram-copier-mt5", mode: "readwrite", startIn: "documents"});
   } catch (error) {
     if (error.name !== "AbortError") throw error;
-    return "Choose the linked Telegram Trades folder in Documents. Brave may block MT5 folders under AppData.";
+    return "Select MQL5\\Files\\TelegramGoldCopier in portable MT5, or your existing Telegram Trades folder in Documents.";
   }
   const identity = await receiver(selected);
   await writeText(selected, "entries.tsv", ["TGC2", identity.login, identity.server, identity.symbol, "0", "END"].join("\t") + "\n");

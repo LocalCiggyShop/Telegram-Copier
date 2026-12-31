@@ -13,7 +13,7 @@ RUNTIME = (
     "panel.html", "panel.css", "panel.js", "browser-updater.js",
 )
 ASSET = "telegram-copier-browser-update.json"
-MT5_FILES = ("Setup MT5.exe", "mt5/Setup-MT5-Folder.ps1", "mt5/TelegramCopier.ex5", "mt5/README.md")
+MT5_FILES = ("mt5/TelegramCopier.ex5", "mt5/README.md")
 
 
 def openssl(*arguments, data=None):

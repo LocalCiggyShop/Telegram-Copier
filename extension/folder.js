@@ -32,11 +32,11 @@ export async function readText(folder, name) {
 export async function receiver(folder) {
   const contents = await readText(folder, "receiver.tsv");
   if (contents === null) {
-    throw new Error("MT5 has not written receiver.tsv here. Attach TelegramCopier to its own gold chart, then choose the Telegram Trades folder in Documents again.");
+    throw new Error("MT5 has not written receiver.tsv here. Attach TelegramCopier to a gold chart and select its trade folder again.");
   }
   const marker = /^TGC2\t([1-9]\d{0,18})\t([^\t\r\n]+)\t([^\t\r\n]+)\t(demo|live)\r?\n?$/
     .exec(contents);
-  if (!marker) throw new Error("The receiver.tsv file is invalid. Check the Experts tab in MT5, then reconnect its Telegram Trades folder.");
+  if (!marker) throw new Error("The receiver.tsv file is invalid. Check the Experts tab in MT5, then reconnect its trade folder.");
   return {login: marker[1], server: marker[2], symbol: marker[3], mode: marker[4]};
 }
 
